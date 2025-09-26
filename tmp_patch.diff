@@ -1,0 +1,121 @@
+diff --git a/src/hotelmine/search_agent.py b/src/hotelmine/search_agent.py
+index 8f888d2..dc57f2d 100644
+--- a/src/hotelmine/search_agent.py
++++ b/src/hotelmine/search_agent.py
+@@
+-from typing import Any, Dict, Optional, Tuple
++from typing import Any, Dict, Iterable, Optional, Tuple
+@@
+-        result = await self._execute("year_specific", year_query, year_prompt, rate_limiter)
+-        if result.response is not None and self._has_meaningful_text(result.response):
+-            return result
+-
+-        fallback_query = self._build_query(account, target_year, strict=False)
+-        fallback_prompt = self._build_prompt(account, fallback_query, target_year, strict=False)
+-        self._logger.debug("Fallback query: %s", fallback_query)
+-        result = await self._execute("fallback", fallback_query, fallback_prompt, rate_limiter)
+-        if result.response is not None and self._has_meaningful_text(result.response):
+-            return result
+-
+-        return AgentResult(stage="none", query=fallback_query, prompt=fallback_prompt, response=None, error="no_results")
++        year_result = await self._execute("year_specific", year_query, year_prompt, rate_limiter)
++        if year_result.response is not None and self._has_meaningful_text(year_result.response):
++            return year_result
++
++        fallback_query = self._build_query(account, target_year, strict=False)
++        fallback_prompt = self._build_prompt(account, fallback_query, target_year, strict=False)
++        self._logger.debug("Fallback query: %s", fallback_query)
++        fallback_result = await self._execute("fallback", fallback_query, fallback_prompt, rate_limiter)
++        if fallback_result.response is not None and self._has_meaningful_text(fallback_result.response):
++            return fallback_result
++
++        final_result = fallback_result if fallback_result.response is not None else year_result
++        return AgentResult(
++            stage=final_result.stage,
++            query=final_result.query,
++            prompt=final_result.prompt,
++            response=final_result.response,
++            error=final_result.error or "empty_response",
++        )
+@@
+-    def _has_meaningful_text(self, payload: Dict[str, Any]) -> bool:
+-        try:
+-            if not isinstance(payload, dict):
+-                return False
+-            direct_text = payload.get("text")
+-            if isinstance(direct_text, str) and direct_text.strip():
+-                return True
+-            output = payload.get("output")
+-            if isinstance(output, list):
+-                for item in output:
+-                    if not isinstance(item, dict):
+-                        continue
+-                    content = item.get("content")
+-                    if isinstance(content, list):
+-                        for part in content:
+-                            if isinstance(part, dict) and part.get("type") == "output_text":
+-                                text = part.get("text")
+-                                if isinstance(text, str) and text.strip():
+-                                    return True
+-            return False
+-        except Exception:
+-            return False
++    def _has_meaningful_text(self, payload: Dict[str, Any]) -> bool:
++        try:
++            for fragment in self._iter_text_fragments(payload):
++                if fragment and fragment.strip():
++                    return True
++            return False
++        except Exception:
++            return False
++
++    def _iter_text_fragments(self, payload: Dict[str, Any]) -> Iterable[str]:
++        if not isinstance(payload, dict):
++            return []
++
++        if isinstance(payload.get("output_text"), str):
++            yield payload["output_text"]
++
++        if isinstance(payload.get("text"), str):
++            yield payload["text"]
++
++        output = payload.get("output")
++        if isinstance(output, list):
++            for item in output:
++                if isinstance(item, dict):
++                    if isinstance(item.get("text"), str):
++                        yield item["text"]
++                    if isinstance(item.get("content"), list):
++                        yield from self._extract_from_content(item["content"])
++
++        data_blocks = payload.get("data")
++        if isinstance(data_blocks, list):
++            for block in data_blocks:
++                if isinstance(block, dict):
++                    yield from self._extract_from_content(block.get("content"))
++
++        choices = payload.get("choices")
++        if isinstance(choices, list):
++            for choice in choices:
++                if isinstance(choice, dict):
++                    message = choice.get("message")
++                    if isinstance(message, dict):
++                        content = message.get("content")
++                        if isinstance(content, str):
++                            yield content
++                        elif isinstance(content, list):
++                            for part in content:
++                                if isinstance(part, dict):
++                                    text = part.get("text") or part.get("content")
++                                    if isinstance(text, str):
++                                        yield text
++
++    def _extract_from_content(self, content: Any) -> Iterable[str]:
++        if not isinstance(content, list):
++            return []
++        for part in content:
++            if isinstance(part, dict):
++                if isinstance(part.get("text"), str):
++                    yield part["text"]
++                if isinstance(part.get("content"), str):
++                    yield part["content"]

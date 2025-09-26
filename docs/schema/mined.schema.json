@@ -1,0 +1,115 @@
+{
+  "": "http://json-schema.org/draft-07/schema#",
+  "title": "Hotel Miner Output",
+  "type": "object",
+  "required": ["metadata", "accounts"],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "required": [
+        "generated_at",
+        "total_accounts",
+        "successful_accounts",
+        "failed_accounts",
+        "average_completion_percentage"
+      ],
+      "properties": {
+        "generated_at": {"type": "string"},
+        "total_accounts": {"type": "integer", "minimum": 0},
+        "successful_accounts": {"type": "integer", "minimum": 0},
+        "failed_accounts": {"type": "integer", "minimum": 0},
+        "average_completion_percentage": {"type": "number", "minimum": 0}
+      }
+    },
+    "accounts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "account",
+          "stage",
+          "query",
+          "hotels",
+          "evidence",
+          "completion_percentage",
+          "hotel_page_year_match",
+          "issues"
+        ],
+        "properties": {
+          "account": {
+            "type": "object",
+            "required": [
+              "account_name",
+              "meeting_name",
+              "start_date",
+              "end_date",
+              "primary_website",
+              "meeting_website",
+              "conference_website",
+              "website_domain",
+              "target_year",
+              "raw"
+            ],
+            "properties": {
+              "account_name": {"type": "string"},
+              "meeting_name": {"type": "string"},
+              "start_date": {"type": ["string", "null"]},
+              "end_date": {"type": ["string", "null"]},
+              "primary_website": {"type": ["string", "null"]},
+              "meeting_website": {"type": ["string", "null"]},
+              "conference_website": {"type": ["string", "null"]},
+              "website_domain": {"type": ["string", "null"]},
+              "target_year": {"type": ["integer", "null"]},
+              "raw": {"type": "object"}
+            }
+          },
+          "stage": {"type": ["string", "null"]},
+          "query": {"type": ["string", "null"]},
+          "prompt": {"type": ["string", "null"]},
+          "hotels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "source_url", "price", "availability", "notes", "year"],
+              "properties": {
+                "name": {"type": "string"},
+                "source_url": {"type": "string"},
+                "price": {
+                  "type": "object",
+                  "required": ["amount", "currency", "qualifier"],
+                  "properties": {
+                    "amount": {"type": ["number", "null"]},
+                    "currency": {"type": ["string", "null"]},
+                    "qualifier": {"type": ["string", "null"]}
+                  }
+                },
+                "availability": {"type": ["string", "null"]},
+                "notes": {"type": ["string", "null"]},
+                "year": {"type": ["integer", "null"]}
+              }
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["title", "url"],
+              "properties": {
+                "title": {"type": ["string", "null"]},
+                "url": {"type": ["string", "null"]}
+              }
+            }
+          },
+          "completion_percentage": {"type": "number", "minimum": 0},
+          "hotel_page_year_match": {"type": ["boolean", "null"]},
+          "issues": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "raw_response": {"type": ["object", "null"]},
+          "raw_text": {"type": ["string", "null"]}
+        }
+      }
+    }
+  }
+}
